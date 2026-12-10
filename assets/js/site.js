@@ -45,30 +45,4 @@
     });
   }
 
-  // Service list: image that follows the cursor (desktop only)
-  const float = document.querySelector('.svc__float');
-  const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
-  if (float && fine && !reduce) {
-    const img = float.querySelector('img');
-    let x = 0, y = 0, tx = 0, ty = 0, raf = 0;
-    const loop = () => {
-      x += (tx - x) * 0.18; y += (ty - y) * 0.18;
-      float.style.transform = `translate3d(${x + 24}px, ${y - 110}px, 0)`;
-      raf = Math.abs(tx - x) + Math.abs(ty - y) > 0.5 ? requestAnimationFrame(loop) : 0;
-    };
-    document.querySelectorAll('.svc__row').forEach((row) => {
-      row.addEventListener('mouseenter', (e) => {
-        img.src = row.dataset.img;
-        float.classList.toggle('is-contain', row.hasAttribute('data-contain'));
-        if (!float.classList.contains('is-on')) { x = tx = e.clientX; y = ty = e.clientY; }
-        float.classList.add('is-on');
-        if (!raf) raf = requestAnimationFrame(loop);
-      });
-      row.addEventListener('mouseleave', () => float.classList.remove('is-on'));
-      row.addEventListener('mousemove', (e) => {
-        tx = e.clientX; ty = e.clientY;
-        if (!raf) raf = requestAnimationFrame(loop);
-      });
-    });
-  }
 })();
