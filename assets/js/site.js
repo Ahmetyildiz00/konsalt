@@ -2,6 +2,27 @@
   const y = document.getElementById('yil');
   if (y) y.textContent = new Date().getFullYear();
 
+  // Referans şeridi: dokunmatikte basılı tutunca durur, bırakınca akar (farede CSS :hover yeter)
+  const flow = document.querySelector('.flow');
+  if (flow) {
+    let held = null;
+    const release = () => {
+      flow.classList.remove('is-held');
+      if (held) held.classList.remove('is-on');
+      held = null;
+    };
+    flow.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse') return;
+      release();
+      flow.classList.add('is-held');
+      held = e.target.closest('li');
+      if (held) held.classList.add('is-on');
+    });
+    addEventListener('pointerup', release);
+    addEventListener('pointercancel', release);
+    flow.addEventListener('contextmenu', (e) => { if (held) e.preventDefault(); });
+  }
+
   // Mobil menü
   const burger = document.querySelector('.burger');
   const nav = document.getElementById('nav');

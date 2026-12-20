@@ -70,6 +70,15 @@
     list = new Map(JSON.parse(localStorage.getItem(KEY) || '[]').filter(([c, n]) => byCode.has(c) && n > 0));
   } catch { /* depolama kapalıysa liste yalnızca bu sayfada tutulur */ }
   const nameOf = (c) => byCode.get(c).querySelector('th span').textContent;
+  const money = (n, k) => n.toLocaleString('tr-TR', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }) + ' ' + k;
+  const minOf = (c) => +(byCode.get(c).dataset.min || 1);
+  const lineOf = (c) => money(byCode.get(c).dataset.p * list.get(c), byCode.get(c).dataset.k);
+  // TL ve dolar ayrı toplanır, kur çevrimi yapılmaz
+  const total = () => {
+    const sum = {};
+    list.forEach((n, c) => { const d = byCode.get(c).dataset; sum[d.k] = (sum[d.k] || 0) + d.p * n; });
+    return ['₺', '$'].filter((k) => sum[k]).map((k) => money(sum[k], k)).join(' + ');
+  };
   const sync = () => {
     try { localStorage.setItem(KEY, JSON.stringify([...list])); } catch { /* yok say */ }
     rows.forEach((r) => {
@@ -82,7 +91,9 @@
     $('qbar').hidden = list.size === 0;
     document.body.classList.toggle('has-q', list.size > 0);
     const text = 'Merhaba, aşağıdaki ürünler için teklif almak istiyorum:\n\n' +
-      [...list].map(([c, n]) => `• ${c} – ${nameOf(c)}: ${n} adet`).join('\n');
+      [...list].map(([c, n]) => `• ${c} – ${nameOf(c)}: ${n} adet`).join('\n') +
+      '\n\nListe toplamı: ' + total();
+    $('qtot').textContent = total();
     $('qs').href = 'https://wa.me/905365166035?text=' + encodeURIComponent(text);
   };
   const drawList = () => {
@@ -91,12 +102,13 @@
       const t = document.createElement('div');
       const b = document.createElement('b');
       const s = document.createElement('span');
-      b.textContent = c; s.textContent = nameOf(c); t.append(b, s);
+      const p = document.createElement('em');
+      b.textContent = c; s.textContent = nameOf(c); p.textContent = lineOf(c); t.append(b, s, p);
       const i = document.createElement('input');
-      Object.assign(i, { type: 'number', min: 1, max: 9999, value: n, inputMode: 'numeric' });
+      Object.assign(i, { type: 'number', min: minOf(c), max: 9999, value: n, inputMode: 'numeric' });
       i.setAttribute('aria-label', c + ' adedi');
-      i.addEventListener('input', () => { const v = Math.floor(+i.value); if (v > 0) { list.set(c, Math.min(v, 9999)); sync(); } });
-      i.addEventListener('blur', () => { i.value = list.get(c) || 1; });
+      i.addEventListener('input', () => { const v = Math.floor(+i.value); if (v >= minOf(c)) { list.set(c, Math.min(v, 9999)); p.textContent = lineOf(c); sync(); } });
+      i.addEventListener('blur', () => { i.value = list.get(c); });
       const x = document.createElement('button');
       x.type = 'button'; x.textContent = 'Sil'; x.setAttribute('aria-label', c + ' ürününü listeden sil');
       x.addEventListener('click', () => { list.delete(c); sync(); list.size ? drawList() : $('qd').close(); });
@@ -108,7 +120,7 @@
     const b = e.target.closest('.add');
     if (!b) return;
     const c = b.closest('tr').dataset.c;
-    if (list.has(c)) list.delete(c); else list.set(c, 1);
+    if (list.has(c)) list.delete(c); else list.set(c, minOf(c));
     sync();
   });
   $('qbar').addEventListener('click', () => { drawList(); $('qd').showModal(); });
