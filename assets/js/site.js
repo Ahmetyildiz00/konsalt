@@ -2,25 +2,27 @@
   const y = document.getElementById('yil');
   if (y) y.textContent = new Date().getFullYear();
 
-  // Referans şeridi: dokunmatikte basılı tutunca durur, bırakınca akar (farede CSS :hover yeter)
+  // Referans şeridi: dokunmatikte basılı tutunca o sıra durur, bırakınca akar (farede CSS :hover yeter)
   const flow = document.querySelector('.flow');
   if (flow) {
     let held = null;
+    let row = null;
     const release = () => {
-      flow.classList.remove('is-held');
+      if (row) row.classList.remove('is-held');
       if (held) held.classList.remove('is-on');
-      held = null;
+      held = row = null;
     };
     flow.addEventListener('pointerdown', (e) => {
       if (e.pointerType === 'mouse') return;
       release();
-      flow.classList.add('is-held');
+      row = e.target.closest('.flow__row');
+      if (row) row.classList.add('is-held');
       held = e.target.closest('li');
       if (held) held.classList.add('is-on');
     });
     addEventListener('pointerup', release);
     addEventListener('pointercancel', release);
-    flow.addEventListener('contextmenu', (e) => { if (held) e.preventDefault(); });
+    flow.addEventListener('contextmenu', (e) => { if (row) e.preventDefault(); });
   }
 
   // Mobil menü
